@@ -9,7 +9,7 @@ pip install numpy\
 pip install scipy (required for Hololens 2 demo, since sqlite Python binding do not support custom R*-Tree constraints)
 
 ## To run XRgonomics GUI:
-Unity 2019.4.10f1 required. You can use Unity hub to install.
+Unity 6.6 (6000.6.7f1) required. You can use Unity Hub to install.
 - Make sure API is running (server.py file is running).
 - Run XRgonomics scene.
 
