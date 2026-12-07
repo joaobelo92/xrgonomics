@@ -116,10 +116,10 @@ public class CameraTests : MonoBehaviour
             polygon = polygon
         };
         var optimalPosRequestJson = JsonUtility.ToJson(optimalPosRequest);
-        _pythonNetworking.PerformRequest("O", optimalPosRequestJson);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
+        var request = _pythonNetworking.PerformRequest("O", optimalPosRequestJson);
+        yield return new WaitUntil(() => request.IsDone);
         
-        var voxels = JsonConvert.DeserializeObject<float[][]>(_pythonNetworking.requestResult);
+        var voxels = JsonConvert.DeserializeObject<float[][]>(request.Result);
         var _spacing = 10;
         
         foreach (Transform child in interactionSpace.transform)

@@ -271,10 +271,10 @@ public class UIEvents : MonoBehaviour
 
     private IEnumerator GetLimits()
     {
-        _pythonNetworking.PerformRequest("L", null);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
-        print(_pythonNetworking.requestResult);
-        var limits = JsonConvert.DeserializeObject<Serialization.Limits>(_pythonNetworking.requestResult);
+        var request = _pythonNetworking.PerformRequest("L", null);
+        yield return new WaitUntil(() => request.IsDone);
+        print(request.Result);
+        var limits = JsonConvert.DeserializeObject<Serialization.Limits>(request.Result);
         xSlider.minValue = limits.minX;
         xSlider.maxValue = limits.maxX;
         ySlider.minValue = limits.minY;
@@ -320,9 +320,9 @@ public class UIEvents : MonoBehaviour
         };
         var poseRequestJson = JsonUtility.ToJson(poseRequest);
         print(poseRequestJson);
-        _pythonNetworking.PerformRequest("C", poseRequestJson);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
-        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(_pythonNetworking.requestResult);
+        var request = _pythonNetworking.PerformRequest("C", poseRequestJson);
+        yield return new WaitUntil(() => request.IsDone);
+        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(request.Result);
         for (var i = 0; i < voxels.Length; i++)
         {
             var position = new Vector3(voxels[i].position[2], voxels[i].position[1],
@@ -348,9 +348,9 @@ public class UIEvents : MonoBehaviour
         };
         
         var poseRequestJson = JsonUtility.ToJson(poseRequest);
-        _pythonNetworking.PerformRequest("C", poseRequestJson);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
-        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(_pythonNetworking.requestResult);
+        var request = _pythonNetworking.PerformRequest("C", poseRequestJson);
+        yield return new WaitUntil(() => request.IsDone);
+        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(request.Result);
 
         if (voxels.Length > 0)
         {
@@ -403,9 +403,9 @@ public class UIEvents : MonoBehaviour
             metric = metricString
         };
         var poseRequestJson = JsonConvert.SerializeObject(poseRequest);
-        _pythonNetworking.PerformRequest("P", poseRequestJson);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
-        var posesObj = JsonConvert.DeserializeObject<Serialization.Pose[]>(_pythonNetworking.requestResult);
+        var request = _pythonNetworking.PerformRequest("P", poseRequestJson);
+        yield return new WaitUntil(() => request.IsDone);
+        var posesObj = JsonConvert.DeserializeObject<Serialization.Pose[]>(request.Result);
         
         foreach (var pose in posesObj)
         {
@@ -430,9 +430,9 @@ public class UIEvents : MonoBehaviour
         var computeErgonomicCostRequest = new Serialization.ComputeErgonomicCostRequest(armProperSize.value,
             forearmHandSize.value, (int) voxelSideLength.value);
         var poseRequestJson = JsonUtility.ToJson(computeErgonomicCostRequest);
-        _pythonNetworking.PerformRequest("A", poseRequestJson);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
-        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(_pythonNetworking.requestResult);
+        var request = _pythonNetworking.PerformRequest("A", poseRequestJson);
+        yield return new WaitUntil(() => request.IsDone);
+        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(request.Result);
         for (var i = 0; i < voxels.Length; i++)
         {
             var position = new Vector3(voxels[i].position[2], voxels[i].position[1],
@@ -457,9 +457,9 @@ public class UIEvents : MonoBehaviour
             Destroy(child.gameObject);
         }
         
-        _pythonNetworking.PerformRequest("D", null);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
-        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(_pythonNetworking.requestResult);
+        var request = _pythonNetworking.PerformRequest("D", null);
+        yield return new WaitUntil(() => request.IsDone);
+        var voxels = JsonConvert.DeserializeObject<Serialization.Voxel[]>(request.Result);
         for (var i = 0; i < voxels.Length; i++)
         {
             var position = new Vector3(voxels[i].position[2], voxels[i].position[1],

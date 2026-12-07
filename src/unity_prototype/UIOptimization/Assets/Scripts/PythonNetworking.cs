@@ -1,36 +1,66 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Concurrent;
+using System.Text;
 using System.Threading;
 using NetMQ;
 using NetMQ.Sockets;
-using UnityEngine;
 
 public class PythonNetworking
 {
-    private bool clientStopped;
-    private RequestSocket requestSocket;
+    // A request queued for the NetMQ thread. Coroutines wait for IsDone and then read Result.
+    public class Request
+    {
+        public readonly string Endpoint;
+        public readonly string Payload;
+        private volatile string _result;
 
-    private byte[] frame;
-    // for now only one request at a time is supported
-    public string requestResult;
-    private bool isAvailable;
+        public Request(string endpoint, string payload)
+        {
+            Endpoint = endpoint;
+            Payload = payload;
+        }
+
+        public bool IsDone => _result != null;
+        public string Result => _result;
+
+        public void Complete(string result)
+        {
+            _result = result;
+        }
+    }
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
+
+    // all socket calls happen on the NetMQ thread, since NetMQ sockets are not thread-safe
+    private readonly BlockingCollection<Request> _requests = new BlockingCollection<Request>();
+    private readonly bool _sendWebCamFeed;
+    private volatile bool _clientStopped;
+    private volatile byte[] _frame;
 
     public PythonNetworking(bool sendWebCamFeed)
     {
-        clientStopped = false;
-        var clientThread = new Thread(NetMQClient);
+        _sendWebCamFeed = sendWebCamFeed;
+        // background thread, so a pending request never keeps the process alive
+        var clientThread = new Thread(NetMQClient) {IsBackground = true};
         clientThread.Start();
-
-        if (sendWebCamFeed) {
-            var webCamUpload = new Thread(WebCamUpload);
-            webCamUpload.Start();
-        }
     }
-    
-    
 
     public void StopClient()
     {
-        clientStopped = true;
+        _clientStopped = true;
+    }
+
+    public void SetFrame(byte[] currFrame)
+    {
+        _frame = currFrame;
+    }
+
+    // Requests are sent one at a time in the order they are made; each caller reads its own result.
+    public Request PerformRequest(string endpoint, string request)
+    {
+        var pending = new Request(endpoint, request);
+        _requests.Add(pending);
+        return pending;
     }
 
     // ReSharper disable once InconsistentNaming
@@ -38,72 +68,44 @@ public class PythonNetworking
     {
         AsyncIO.ForceDotNet.Force();
 
-        requestSocket = new RequestSocket();
-        // "tcp://192.168.0.104:5555"
-        requestSocket.Connect("tcp://127.0.0.1:5555");
-        
-        isAvailable = true;
-
-        while (!clientStopped)
+        using (var requestSocket = new RequestSocket())
         {
-            // Debug.Log("continuing");
+            // "tcp://192.168.0.104:5555"
+            requestSocket.Connect("tcp://127.0.0.1:5555");
+
+            while (!_clientStopped)
+            {
+                var frame = _frame;
+                var sendFrame = _sendWebCamFeed && frame != null;
+                // block until a request arrives instead of spinning; wake up regularly to check _clientStopped
+                if (!_requests.TryTake(out var request, sendFrame ? TimeSpan.Zero : PollInterval))
+                {
+                    if (!sendFrame) continue;
+                    request = new Request("F", Convert.ToBase64String(frame));
+                }
+
+                if (request.Payload == null)
+                {
+                    requestSocket.SendFrame(request.Endpoint);
+                }
+                else
+                {
+                    requestSocket.SendMoreFrame(request.Endpoint);
+                    requestSocket.SendFrame(request.Payload);
+                }
+
+                byte[] msg;
+                while (!requestSocket.TryReceiveFrameBytes(PollInterval, out msg))
+                {
+                    if (_clientStopped) break;
+                }
+
+                if (msg != null) request.Complete(Encoding.UTF8.GetString(msg));
+            }
         }
 
-        requestSocket.Close();
-        NetMQConfig.Cleanup();
-    }
-
-    private void WebCamUpload()
-    {
-        while (true)
-        {
-            if (clientStopped) return;
-            if (frame == null) continue;
-            requestSocket.SendMoreFrame("F");
-            var frameBase64 = System.Convert.ToBase64String(frame);
-            requestSocket.SendFrame(frameBase64);
-            // handle result when response is sent
-            requestSocket.ReceiveFrameString();
-        }
-    }
-
-    public void SetFrame(byte[] currFrame)
-    {
-        frame = currFrame;
-    }
-
-    // Create queue of requests in case multiple have to be handled
-    private void SimpleRequest(string endpoint, string request)
-    {
-        // wait until socket is available
-        while (!isAvailable)
-        {
-            // Debug.Log("Socket unavailable");
-        }
-
-        isAvailable = false;
-        if (request == null)
-        {
-            requestSocket.SendFrame(endpoint);
-        }
-        else
-        {
-            // Debug.Log(request);
-            requestSocket.SendMoreFrame(endpoint);
-            requestSocket.SendFrame(request);
-        }
-
-        var msg = requestSocket.ReceiveFrameBytes();
-        isAvailable = true;
-        requestResult = System.Text.Encoding.UTF8.GetString(msg);
-        //requestResult = JsonUtility.FromJson<T>(msgString);
-    }
-
-    public void PerformRequest(string endpoint, string request)
-    {
-        requestResult = null;
-        var requestThread = new Thread(() => SimpleRequest(endpoint, request));
-        requestThread.Start();
+        // do not block: a socket closed while waiting for a reply would otherwise stall shutdown
+        NetMQConfig.Cleanup(false);
     }
 
 /*
