@@ -5,7 +5,6 @@ using Newtonsoft.Json;
 public static class Serialization
 {
         
-    [Serializable]
     public class Voxel
     {
         public int id;
