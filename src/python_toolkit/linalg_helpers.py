@@ -125,19 +125,16 @@ def look_at_rotation_matrix(eye, center, up):
     dir_unit_vector = normalize(center - eye)
     up_unit_vector = normalize(up)
 
-    right_vector = np.cross(up_unit_vector, dir_unit_vector)
-    up_vector = np.cross(dir_unit_vector, normalize(right_vector))
+    right_vector = normalize(np.cross(up_unit_vector, dir_unit_vector))
+    up_vector = np.cross(dir_unit_vector, right_vector)
 
-    rotation_matrix = np.empty([4, 4])
+    rotation_matrix = np.zeros([4, 4])
     rotation_matrix[:3, 0] = right_vector
-    rotation_matrix[3, 0] = 0
     rotation_matrix[:3, 1] = up_vector
-    rotation_matrix[3, 0] = 0
     rotation_matrix[:3, 2] = dir_unit_vector
-    rotation_matrix[2, 0] = 0
-    rotation_matrix[:, 3] = np.array([0, 0, 0, 1])
+    rotation_matrix[3, 3] = 1
 
-    return rotation_matrix;
+    return rotation_matrix
 
 
 def get_rotation_two_vectors(a, b):
