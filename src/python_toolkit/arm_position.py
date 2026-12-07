@@ -258,7 +258,7 @@ class XRgonomics:
 
             strength = torque_shoulder_mag / 101.6 * 100
             pose_database.set_pose_consumed_endurance(self.conn, pose[0], strength)
-            self.conn.commit()
+        self.conn.commit()
 
     def compute_rula(self):
         poses = pose_database.get_all_poses_voxels(self.conn)
@@ -304,7 +304,7 @@ class XRgonomics:
             rula_score += 1
 
             pose_database.set_pose_rula(self.conn, pose[0], rula_score)
-            self.conn.commit()
+        self.conn.commit()
 
     def optimal_position_in_polygon(self, polygon):
         metric = 'weighted_metrics'
