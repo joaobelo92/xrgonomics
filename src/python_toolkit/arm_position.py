@@ -23,6 +23,7 @@ class XRgonomics:
                 self.compute_all_arm_pos()
                 self.compute_consumed_endurance()
                 self.compute_rula()
+                self.compute_weigthed_metrics()
         self.last_interaction_space = []
         self.is_version = 0
         self.is_updated = 0

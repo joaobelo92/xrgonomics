@@ -213,9 +213,9 @@ def count_poses(conn):
 
 
 def is_complete(conn):
-    """True if arm_poses holds rows and every row has a RULA score, the last metric computed for a new database."""
+    """True if arm_poses holds rows and every row has weighted_metrics, the last metric computed for a new database."""
     cursor = conn.cursor()
-    cursor.execute('SELECT COUNT(*), COUNT(rula) FROM arm_poses')
+    cursor.execute('SELECT COUNT(*), COUNT(weighted_metrics) FROM arm_poses')
     num_poses, num_scored = cursor.fetchone()
     return num_poses > 0 and num_poses == num_scored
 
