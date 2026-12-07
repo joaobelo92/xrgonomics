@@ -4,7 +4,7 @@ import pose_database
 import numpy as np
 # import opensim as osim
 # import biomechanics
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, QhullError
 import time
 
 
@@ -315,18 +315,18 @@ class XRgonomics:
         cursor = pose_database.custom_query(self.conn, sql, [])
         voxels = cursor.fetchall()
 
-        polygon = np.array(polygon)
-        hull = ConvexHull(polygon.reshape([8, 3]))
-        in_spec = []
-        for voxel in voxels:
-            if voxel[5] is None:
-                continue
-            pos = (voxel[1], voxel[2], voxel[3])
-            if self.point_in_polygon(hull, pos):
-                in_spec.append([voxel[1], voxel[2], voxel[3], voxel[5]])
+        try:
+            hull = ConvexHull(np.asarray(polygon, dtype=float).reshape(-1, 3))
+        except QhullError:
+            # a flat or degenerate polygon encloses no voxel centre
+            return {
+                "pos": []
+            }
+        candidates = np.array([[voxel[1], voxel[2], voxel[3], voxel[5]] for voxel in voxels if voxel[5] is not None],
+                              dtype=float).reshape(-1, 4)
+        in_spec = candidates[points_in_hull(hull, candidates[:, :3])]
 
         if len(in_spec) > 0:
-            in_spec = np.array(in_spec)
             in_spec = in_spec[in_spec[:, 3].argsort()]
             self.last_interaction_space = in_spec
             self.is_version += 1
@@ -341,15 +341,20 @@ class XRgonomics:
     @staticmethod
     def point_in_polygon(polygon, point):
         """
-        Checks if `pnt` is inside the convex hull. Currently necessary since sqlite python bindings do not support
+        Checks if `point` is inside the convex hull. Currently necessary since sqlite python bindings do not support
         custom r*-tree queries.
-        `hull` -- a QHull ConvexHull object
-        `pnt` -- point array of shape (3,)
+        `polygon` -- a QHull ConvexHull object
+        `point` -- point array of shape (3,)
         """
-        new_hull = ConvexHull(np.concatenate((polygon.points, [point])))
-        if np.array_equal(new_hull.vertices, polygon.vertices):
-            return True
-        return False
+        return bool(points_in_hull(polygon, np.asarray([point], dtype=float))[0])
+
+
+def points_in_hull(hull, points, tol=1e-9):
+    """
+    Boolean mask of the rows of `points` (shape (n, 3)) that lie inside or on the boundary of `hull`.
+    Each row of hull.equations holds an outward facet normal and offset, so a point is inside if no offset is positive.
+    """
+    return np.all(points @ hull.equations[:, :-1].T + hull.equations[:, -1] <= tol, axis=1)
 
 
 def get_sql_constraint(axis, constraint, value):
