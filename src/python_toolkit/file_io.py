@@ -52,7 +52,7 @@ def read_so_results(filepath, num_muscles=50):
     reserve_sum = np.sum(reserve, axis=1)
     activations = data.to_numpy()[:, 1:num_muscles+1]
     activations = activations[valid_entries]
-    if reserve_sum.shape[0] is 0 or np.sum(reserve_sum) <= 0:
+    if reserve_sum.shape[0] == 0 or np.sum(reserve_sum) <= 0:
         return None, None
     avg_activations = np.average(activations, axis=1)
     # min_activation_idx = np.argmin(avg_activations)
