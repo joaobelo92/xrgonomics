@@ -26,9 +26,16 @@ def test_points_in_hull_includes_boundary():
 
 
 def test_optimal_position_in_box(toolkit):
+    # for an axis-aligned box, the reference is a range query on the voxel centres
+    rows = toolkit.conn.execute(
+        '''SELECT voxels.x, voxels.y, voxels.z, MIN(weighted_metrics)
+           FROM voxels JOIN arm_poses ON arm_poses.voxel_id = voxels.id
+           WHERE voxels.x BETWEEN 0 AND 60 AND voxels.y BETWEEN -40 AND 40 AND voxels.z BETWEEN -20 AND 50
+           GROUP BY voxels.id'''
+    ).fetchall()
+    expected = min(rows, key=lambda row: row[3])
     result = toolkit.optimal_position_in_polygon(box((0, 60), (-40, 40), (-20, 50)))
-    assert result['pos'][:3] == [30.0, -4.0, -8.0]
-    assert result['pos'][3] == pytest.approx(0.05376116471662164)
+    assert result['pos'] == pytest.approx(list(expected))
 
 
 def test_flat_polygon_returns_no_position(toolkit):
