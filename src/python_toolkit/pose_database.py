@@ -212,6 +212,14 @@ def count_poses(conn):
     return cursor.fetchone()[0]
 
 
+def is_complete(conn):
+    """True if arm_poses holds rows and every row has weighted_metrics, the last metric computed for a new database."""
+    cursor = conn.cursor()
+    cursor.execute('SELECT COUNT(*), COUNT(weighted_metrics) FROM arm_poses')
+    num_poses, num_scored = cursor.fetchone()
+    return num_poses > 0 and num_poses == num_scored
+
+
 def drop_tables(conn):
     cursor = conn.cursor()
     sql = '''DROP TABLE IF EXISTS voxels'''

@@ -16,10 +16,14 @@ class XRgonomics:
         self.conn = pose_database.create_connection(database)
         if database != 'poses.db':
             pose_database.create_tables(self.conn)
-            self.initialize_pose_db(arm_proper_length, forearm_hand_length, spacing)
-            self.compute_all_arm_pos()
-            self.compute_consumed_endurance()
-            self.compute_rula()
+            # reuse a database built by an earlier request; discard rows of an interrupted run
+            if not pose_database.is_complete(self.conn):
+                pose_database.drop_tables(self.conn)
+                self.initialize_pose_db(arm_proper_length, forearm_hand_length, spacing)
+                self.compute_all_arm_pos()
+                self.compute_consumed_endurance()
+                self.compute_rula()
+                self.compute_weigthed_metrics()
         self.last_interaction_space = []
         self.is_version = 0
         self.is_updated = 0
