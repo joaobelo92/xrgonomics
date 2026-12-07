@@ -380,6 +380,10 @@ def normalize_comfort_metric(array, comfort_index, metric):
         # max_reserve = np.amax(voxels_new[:, 7])
         # print(min_activation, min_reserve, max_activation, max_reserve, metric)
 
+        # Constants for the default arm (poses.db). For consumed_endurance and rula they are the range of the per-voxel
+        # minimum, so voxel comfort from get_voxels_constrained lies in [0, 1]. Single poses from get_voxel_poses can
+        # exceed 1 (consumed endurance up to 1.04); Unity's Color.Lerp clamps the value. The muscle_activation maximum
+        # (0.166) is below the per-voxel maximum in poses.db (0.232). Custom-arm databases use the same constants.
         metric_min = 0
         metric_max = 1
         if metric == 'muscle_activation':
