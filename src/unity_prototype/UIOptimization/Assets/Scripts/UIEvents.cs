@@ -419,7 +419,9 @@ public class UIEvents : MonoBehaviour
     
     private IEnumerator ComputeErgonomicCostRequest()
     {
-        yield return new WaitUntil(() => !_clientBusy);
+        // Test and claim the client in one step. A WaitUntil that completes resumes this coroutine in the next frame,
+        // after Update may already have started GetVoxels, and both coroutines then draw the voxels.
+        while (_clientBusy) yield return null;
         _clientBusy = true;
         
         foreach (Transform child in interactionSpace.transform)
@@ -449,7 +451,9 @@ public class UIEvents : MonoBehaviour
     
     private IEnumerator DefaultErgonomicCostRequest()
     {
-        yield return new WaitUntil(() => !_clientBusy);
+        // Test and claim the client in one step. A WaitUntil that completes resumes this coroutine in the next frame,
+        // after Update may already have started GetVoxels, and both coroutines then draw the voxels.
+        while (_clientBusy) yield return null;
         _clientBusy = true;
         
         foreach (Transform child in interactionSpace.transform)
