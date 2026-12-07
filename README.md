@@ -1,12 +1,13 @@
 # xrgonomics
 
 ## To run XRgonomics API (basic functionality):
-Install python 3.8 (make sure your python sqlite library supports r*-trees).
-Use pip (or similar) to install the following libraries:
+Install Python 3.11 or newer (make sure your Python sqlite library supports R*-trees).
+Tested with Python 3.11.15 and 3.14.7 on Windows 11.
+Use pip (or similar) to install the dependencies:
 
-pip install pyzmq\
-pip install numpy\
-pip install scipy (required for Hololens 2 demo, since sqlite Python binding do not support custom R*-Tree constraints)
+pip install -r src/python_toolkit/requirements.txt
+
+arm_position.py imports scipy at start-up. The optimal-position request (Hololens 2 demo) uses scipy's convex hull, since the sqlite Python bindings do not support custom R*-Tree constraints.
 
 ## To run XRgonomics GUI:
 Unity 2019.4.10f1 required. You can use Unity hub to install.
