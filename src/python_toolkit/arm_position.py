@@ -7,6 +7,15 @@ import numpy as np
 from scipy.spatial import ConvexHull
 import time
 
+# metric names and constraint operators are formatted into SQL, so requests may only use these values
+METRICS = ('consumed_endurance', 'rula', 'muscle_activation', 'weighted_metrics')
+CONSTRAINT_OPERATORS = ('=', '<=', '>=')
+
+
+def check_metric(metric):
+    if metric not in METRICS:
+        raise ValueError('Unknown metric {!r}, expected one of {}'.format(metric, METRICS))
+
 
 class XRgonomics:
     def __init__(self, database='poses.db', arm_proper_length=33, forearm_hand_length=46, spacing=10):
@@ -54,6 +63,7 @@ class XRgonomics:
     def get_voxels_constrained(self, metric, constraints):
         if metric == 'last_interaction_space':
             return self.get_last_interaction_space()
+        check_metric(metric)
         if metric == 'muscle_activation':
             query = metric + ', MIN(arm_poses.muscle_activation_reserve)'
         else:
@@ -133,6 +143,7 @@ class XRgonomics:
         self.conn.commit()
 
     def get_voxel_poses(self, x, y, z, metric):
+        check_metric(metric)
         voxel_id = pose_database.get_voxel_point(self.conn, x, y, z)[0]
         poses = pose_database.get_poses_in_voxel(self.conn, voxel_id, metric).fetchall()
 
@@ -353,6 +364,8 @@ class XRgonomics:
 
 
 def get_sql_constraint(axis, constraint, value):
+    if axis not in (0, 1, 2) or constraint not in CONSTRAINT_OPERATORS:
+        raise ValueError('Invalid constraint: axis {!r}, operator {!r}'.format(axis, constraint))
     axis_strs = ['x', 'y', 'z']
     axis_str = axis_strs[axis]
     if constraint == '=':
