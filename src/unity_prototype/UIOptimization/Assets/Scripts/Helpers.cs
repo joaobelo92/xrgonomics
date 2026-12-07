@@ -5,6 +5,23 @@ using UnityEngine;
 
 public static class Helpers
 {
+    // Voxels and poses are destroyed and recreated on every update. Sharing one material per shader and colour keeps
+    // the number of materials bounded; a material created per object is never destroyed together with the object.
+    private static readonly Dictionary<(Shader, Color32), Material> SharedMaterials =
+        new Dictionary<(Shader, Color32), Material>();
+
+    private static Material GetSharedMaterial(Shader shader, Color32 color)
+    {
+        var key = (shader, color);
+        // a material destroyed by Unity compares equal to null, so it is recreated
+        if (!SharedMaterials.TryGetValue(key, out var material) || material == null)
+        {
+            material = new Material(shader) {color = color};
+            SharedMaterials[key] = material;
+        }
+        return material;
+    }
+
     public static GameObject CreatePrimitiveGameObject(PrimitiveType type, Vector3 position, Vector3 scale, 
         Transform parent = null, string name = null, bool defaultMaterial = true, Shader shader = null,
         Color? color = null)
@@ -22,7 +39,7 @@ public static class Helpers
         {
             // TODO: create array with all voxels on start
             var rend = obj.GetComponent<Renderer>();
-            rend.material = new Material(shader) {color = color ?? Color.white};
+            rend.sharedMaterial = GetSharedMaterial(shader, color ?? Color.white);
         }
         return obj;
     }
