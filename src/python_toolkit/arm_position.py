@@ -285,8 +285,8 @@ class XRgonomics:
                 rula_score += 4
 
             # add 1 if upper arm is abducted
-            # we consider arm abducted if elv_angle is < 45 and > -45, and shoulder_elv > 30
-            if -60 > elv_angle < 60 and shoulder_elv > 30:
+            # we consider arm abducted if elv_angle is > -60 and < 60, and shoulder_elv > 30
+            if -60 < elv_angle < 60 and shoulder_elv > 30:
                 rula_score += 1
 
             # lower arm flexion
