@@ -6,6 +6,14 @@ using Newtonsoft.Json;
 public class CameraTests : MonoBehaviour
 {
     
+    // reply of the 'O' request: {"pos": [x, y, z, cost]} for the optimal voxel, {"pos": []} if no voxel lies in the
+    // polygon, or {"error": "..."} if the server could not process the request
+    private class OptimalPosReply
+    {
+        public float[] pos;
+        public string error;
+    }
+
     private PythonNetworking _pythonNetworking;
     public Camera cam;
     public GameObject cube;
@@ -116,10 +124,12 @@ public class CameraTests : MonoBehaviour
             polygon = polygon
         };
         var optimalPosRequestJson = JsonUtility.ToJson(optimalPosRequest);
-        _pythonNetworking.PerformRequest("O", optimalPosRequestJson);
-        yield return new WaitUntil(() => _pythonNetworking.requestResult != null);
+        var request = _pythonNetworking.PerformRequest("O", optimalPosRequestJson);
+        yield return new WaitUntil(() => request.IsDone);
         
-        var voxels = JsonConvert.DeserializeObject<float[][]>(_pythonNetworking.requestResult);
+        var reply = JsonConvert.DeserializeObject<OptimalPosReply>(request.Result);
+        if (reply.error != null) Debug.LogWarning("Optimal position request failed: " + reply.error);
+        var voxels = reply.pos != null && reply.pos.Length >= 3 ? new[] {reply.pos} : new float[0][];
         var _spacing = 10;
         
         foreach (Transform child in interactionSpace.transform)
