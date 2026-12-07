@@ -1,0 +1,4 @@
+# Lower bounds are the oldest versions tested (Python 3.11.15); Python 3.14.7 was tested with numpy 2.5.5 and scipy 1.18.1.
+numpy>=2.4.6
+pyzmq>=27.3.0
+scipy>=1.17.1
